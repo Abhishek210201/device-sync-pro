@@ -8,11 +8,15 @@ const REFRESH_COOKIE = "refresh_token";
 const COOKIE_PATH = "/api/auth";
 
 // The refresh token lives in an httpOnly cookie, so JavaScript cannot read it.
+// Production: frontend (Vercel) and API (Render) are different sites, so the cookie
+// must be SameSite=None and Secure. Development keeps Strict (same origin via the Vite proxy).
+const sameSite = () => (config.isProd ? "none" : "strict");
+
 function setRefreshCookie(res, token) {
   res.cookie(REFRESH_COOKIE, token, {
     httpOnly: true,
     secure: config.isProd,
-    sameSite: "strict",
+    sameSite: sameSite(),
     path: COOKIE_PATH,
     maxAge: config.refreshTtlDays * 24 * 60 * 60 * 1000,
   });
@@ -22,7 +26,7 @@ function clearRefreshCookie(res) {
   res.clearCookie(REFRESH_COOKIE, {
     httpOnly: true,
     secure: config.isProd,
-    sameSite: "strict",
+    sameSite: sameSite(),
     path: COOKIE_PATH,
   });
 }
@@ -51,7 +55,7 @@ exports.verifyOtp = async (req, res) => {
 
 exports.refresh = async (req, res) => {
   const raw = req.cookies?.[REFRESH_COOKIE];
-  if (!raw) return res.status(204).end();
+  if (!raw) throw new AppError(401, "REFRESH_MISSING", "Please sign in.");
 
   const { user, device, accessToken, refreshToken } = await authService.refreshSession(raw, config);
   setRefreshCookie(res, refreshToken);

@@ -94,12 +94,6 @@ const waitFor = (sock, event) => new Promise((r) => sock.once(event, r));
 
 let A, B, C, D, sockA, sockB, sockC, sockD, code, tempFileId, oneTimeId;
 
-test("refresh without a cookie returns no content for an anonymous session", { skip }, async () => {
-  const res = await post("/api/auth/refresh", {});
-  assert.equal(res.status, 204);
-  assert.equal(await res.text(), "");
-});
-
 test("send-otp is delivered by email and never returned in the response", { skip }, async () => {
   const res = await post("/api/auth/send-otp", { email: EMAIL_A });
   const data = await res.json();
@@ -132,44 +126,6 @@ test("users B, C, D log in", { skip }, async () => {
   C = await login(EMAIL_C, "device-cccc-3333", "Tablet");
   D = await login(EMAIL_D, "device-dddd-4444", "Desktop");
   assert.ok(B.accessToken && C.accessToken && D.accessToken);
-});
-
-test("clear all deletes only the current user's permanent files", { skip }, async () => {
-  const User = require("../../src/models/User");
-  const File = require("../../src/models/File");
-  const storage = require("../../src/services/storage");
-  const owner = await User.findOne({ email: EMAIL_A });
-  const otherOwner = await User.findOne({ email: EMAIL_B });
-  const prefix = `bulk-${process.pid}-${Date.now()}`;
-  const fixtures = [
-    { ownerId: owner._id, deviceId: "device-aaaa-1111", sessionCode: null, suffix: "permanent" },
-    { ownerId: owner._id, deviceId: "device-aaaa-1111", sessionCode: "123456", suffix: "temporary" },
-    { ownerId: otherOwner._id, deviceId: "device-bbbb-2222", sessionCode: null, suffix: "other-user" },
-  ].map(({ suffix, ...file }) => ({
-    ...file,
-    originalName: `${prefix}-${suffix}.txt`,
-    storageKey: `${prefix}-${suffix}.txt`,
-    mimeType: "text/plain",
-    size: 1,
-  }));
-  const keys = fixtures.map((file) => file.storageKey);
-
-  try {
-    await Promise.all(keys.map((key) => storage.put(key, Buffer.from("x"), "text/plain")));
-    const [permanent, temporary, otherUsers] = await File.create(fixtures);
-    const response = await fetch(`${base}/api/files`, {
-      method: "DELETE",
-      headers: auth(A.accessToken),
-    });
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { deleted: 1 });
-    assert.equal(await File.exists({ _id: permanent._id }), null);
-    assert.ok(await File.exists({ _id: temporary._id }));
-    assert.ok(await File.exists({ _id: otherUsers._id }));
-  } finally {
-    await File.deleteMany({ storageKey: { $in: keys } });
-    await Promise.all(keys.map((key) => storage.remove(key)));
-  }
 });
 
 test("host creates a password group that needs approval", { skip }, async () => {

@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit real values
+.env
+.env.*
+!.env.example
+
+# Local storage and build output
+storage/
+backend/storage/
+frontend/dist/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

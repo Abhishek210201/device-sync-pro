@@ -50,6 +50,10 @@ function attachSockets(httpServer) {
   if (redis) {
     const pub = redis.duplicate();
     const sub = redis.duplicate();
+    // Without an error listener, a dropped Redis connection crashes the whole process.
+    for (const client of [pub, sub]) {
+      client.on("error", (err) => console.error("Socket.IO Redis adapter error:", err.message));
+    }
     adapterClients.push(pub, sub);
     io.adapter(createAdapter(pub, sub));
   }

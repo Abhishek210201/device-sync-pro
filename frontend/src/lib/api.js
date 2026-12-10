@@ -42,7 +42,8 @@ export const tokenStore = {
 };
 
 export const api = axios.create({
-  baseURL: "/api",
+  // Empty in local dev (Vite proxies /api). Set to the Render URL when frontend and API are hosted apart.
+  baseURL: `${import.meta.env.VITE_API_URL || ""}/api`,
   withCredentials: true,
   timeout: 60000,
 });
@@ -64,11 +65,7 @@ export function refreshSession() {
     inflightRefresh = (async () => {
       for (let attempt = 0; ; attempt += 1) {
         try {
-          const { data, status } = await api.post("/auth/refresh");
-          if (status === 204) {
-            tokenStore.set(null);
-            return null;
-          }
+          const { data } = await api.post("/auth/refresh");
           tokenStore.set(data.accessToken);
           return data;
         } catch (err) {

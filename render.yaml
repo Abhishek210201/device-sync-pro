@@ -1,0 +1,52 @@
+# Render Blueprint: one web service that serves the API, Socket.IO and the built frontend.
+# Secrets marked "sync: false" are entered in the Render dashboard, never committed to Git.
+services:
+  - type: web
+    name: device-sync-pro
+    runtime: node
+    plan: free
+    healthCheckPath: /api/health
+    # Backend only. The frontend is deployed separately on Vercel.
+    buildCommand: npm --prefix backend ci
+    startCommand: npm --prefix backend start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: OTP_HMAC_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: OTP_DELIVERY
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: Device Sync Pro
+      - key: EMAIL_TIMEZONE
+        value: Asia/Kolkata
+      - key: REDIS_URL
+        sync: false
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_BUCKET
+        value: device-sync-uploads
+      - key: S3_REGION
+        value: ap-southeast-1
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MAX_UPLOAD_MB
+        value: "50"
+      - key: MAX_USER_STORAGE_MB
+        value: "1024"

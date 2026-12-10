@@ -18,8 +18,6 @@ export default function Files() {
   const [dragging, setDragging] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [pendingClear, setPendingClear] = useState(false);
-  const [clearing, setClearing] = useState(false);
   const [notice, setNotice] = useState("");
   const inputRef = useRef(null);
 
@@ -44,50 +42,25 @@ export default function Files() {
     return () => clearTimeout(t);
   }, [query, load]);
 
-  async function upload(selectedFiles) {
-    const filesToUpload = Array.from(selectedFiles || []);
-    if (!filesToUpload.length) return;
-
+  async function upload(file) {
+    if (!file) return;
     setError("");
     setNotice("");
-    let uploaded = 0;
-    const failures = [];
-
-    for (let index = 0; index < filesToUpload.length; index += 1) {
-      const file = filesToUpload[index];
-      const form = new FormData();
-      form.append("file", file);
-      setProgress({ current: index + 1, total: filesToUpload.length, name: file.name, percent: 0 });
-
-      try {
-        await api.post("/files", form, {
-          onUploadProgress: (e) => {
-            if (e.total) {
-              setProgress({
-                current: index + 1,
-                total: filesToUpload.length,
-                name: file.name,
-                percent: Math.round((e.loaded / e.total) * 100),
-              });
-            }
-          },
-        });
-        uploaded += 1;
-      } catch (err) {
-        failures.push(`${file.name}: ${err.message}`);
-      }
+    setProgress(0);
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      await api.post("/files", form, {
+        onUploadProgress: (e) => e.total && setProgress(Math.round((e.loaded / e.total) * 100)),
+      });
+      setNotice(`${file.name} uploaded.`);
+      load({ nextPage: 1 });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProgress(null);
+      if (inputRef.current) inputRef.current.value = "";
     }
-
-    setProgress(null);
-    if (uploaded > 0) load({ nextPage: 1 });
-    if (failures.length) {
-      setError(`${uploaded} of ${filesToUpload.length} files uploaded. Failed: ${failures.join("; ")}`);
-    } else {
-      setNotice(filesToUpload.length === 1
-        ? `${filesToUpload[0].name} uploaded.`
-        : `${uploaded} of ${filesToUpload.length} files uploaded.`);
-    }
-    if (inputRef.current) inputRef.current.value = "";
   }
 
   async function confirmDelete() {
@@ -105,25 +78,6 @@ export default function Files() {
     }
   }
 
-  async function confirmClearAll() {
-    setClearing(true);
-    setError("");
-    setNotice("");
-    try {
-      const { data } = await api.delete("/files");
-      setFiles([]);
-      setTotal(0);
-      setPage(1);
-      setNotice(`${data.deleted} ${data.deleted === 1 ? "file" : "files"} deleted.`);
-      setPendingClear(false);
-    } catch (err) {
-      setError(err.message);
-      setPendingClear(false);
-    } finally {
-      setClearing(false);
-    }
-  }
-
   async function handleDownload(file) {
     setError("");
     try {
@@ -137,21 +91,7 @@ export default function Files() {
 
   return (
     <>
-      <PageHeader
-        title="Files"
-        description="Files you have uploaded or received. Only you can download them."
-        actions={
-          <Button
-            variant="danger"
-            size="sm"
-            icon={Trash2}
-            onClick={() => setPendingClear(true)}
-            disabled={loading || deleting || clearing || progress !== null || (total === 0 && !query.trim())}
-          >
-            Clear all files
-          </Button>
-        }
-      />
+      <PageHeader title="Files" description="Files you have uploaded or received. Only you can download them." />
 
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       {notice && !error && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
@@ -160,14 +100,14 @@ export default function Files() {
         className={cx("mb-6 border-dashed p-6 text-center transition-colors duration-150", dragging && "border-brand-500 bg-brand-50")}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
-        onDrop={(e) => { e.preventDefault(); setDragging(false); upload(e.dataTransfer.files); }}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); upload(e.dataTransfer.files[0]); }}
       >
         <div className="flex flex-col items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <Upload className="h-5 w-5" aria-hidden />
           </div>
           <div>
-            <p className="text-sm font-medium text-ink-900">Drop files here, or choose files</p>
+            <p className="text-sm font-medium text-ink-900">Drop a file here, or choose one</p>
             <p className="mt-1 text-xs text-ink-500">Images, PDF, Word, text, ZIP and MP4. Maximum size set by the server.</p>
           </div>
           {progress !== null ? (
@@ -175,23 +115,14 @@ export default function Files() {
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
                 <div className="h-full bg-brand-600 transition-all duration-200" style={{ width: `${progress}%` }} />
               </div>
-              <p className="mt-2 text-xs text-ink-500" aria-live="polite">
-                Uploading {progress.current} of {progress.total}: {progress.name} ({progress.percent}%)
-              </p>
+              <p className="mt-2 text-xs text-ink-500">Uploading {progress}%</p>
             </div>
           ) : (
             <>
-              <input
-                ref={inputRef}
-                id="file-input"
-                type="file"
-                multiple
-                className="sr-only"
-                onChange={(e) => upload(e.target.files)}
-              />
+              <input ref={inputRef} id="file-input" type="file" className="sr-only" onChange={(e) => upload(e.target.files[0])} />
               <label htmlFor="file-input">
                 <span className="inline-flex h-9 cursor-pointer items-center rounded-lg bg-white px-3.5 text-sm font-medium text-ink-900 shadow-card ring-1 ring-line transition-colors hover:bg-slate-50">
-                  Choose files
+                  Choose file
                 </span>
               </label>
             </>
@@ -286,16 +217,6 @@ export default function Files() {
         busy={deleting}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
-      />
-      <ConfirmDialog
-        open={pendingClear}
-        title="Delete all files?"
-        description="This permanently deletes every permanent file in your library, including files not currently shown or matching your search. Temporary group files are not affected. This cannot be undone."
-        confirmLabel="Delete all files"
-        danger
-        busy={clearing}
-        onConfirm={confirmClearAll}
-        onCancel={() => setPendingClear(false)}
       />
     </>
   );

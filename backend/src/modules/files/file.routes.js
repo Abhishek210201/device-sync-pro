@@ -55,16 +55,6 @@ router.get("/", validate({ query: listQuery }), async (req, res) => {
   });
 });
 
-router.delete("/", async (req, res) => {
-  const files = await File.find({
-    ownerId: req.auth.userId,
-    deletedAt: null,
-    sessionCode: null,
-  }).lean();
-  await removeFiles(files);
-  res.json({ deleted: files.length });
-});
-
 // Upload. With ?session=CODE the file is temporary and visible to every member of that session.
 router.post("/", validate({ query: sessionQuery }), uploadLimiter, uploader, async (req, res) => {
   if (!req.file) throw new AppError(400, "NO_FILE", "No file uploaded.");

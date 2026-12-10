@@ -12,11 +12,7 @@ export function AuthProvider({ children }) {
     let active = true;
     refreshSession()
       .then((data) => {
-        if (active) {
-          setSession(data
-            ? { status: "ready", user: data.user, device: data.device }
-            : ANON);
-        }
+        if (active) setSession({ status: "ready", user: data.user, device: data.device });
       })
       .catch(() => {
         if (active) setSession(ANON);
