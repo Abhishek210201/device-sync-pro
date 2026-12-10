@@ -1,0 +1,74 @@
+const config = require("../../config");
+const AppError = require("../../utils/AppError");
+const authService = require("../../services/auth.service");
+const User = require("../../models/User");
+const Device = require("../../models/Device");
+
+const REFRESH_COOKIE = "refresh_token";
+const COOKIE_PATH = "/api/auth";
+
+// The refresh token lives in an httpOnly cookie, so JavaScript cannot read it.
+function setRefreshCookie(res, token) {
+  res.cookie(REFRESH_COOKIE, token, {
+    httpOnly: true,
+    secure: config.isProd,
+    sameSite: "strict",
+    path: COOKIE_PATH,
+    maxAge: config.refreshTtlDays * 24 * 60 * 60 * 1000,
+  });
+}
+
+function clearRefreshCookie(res) {
+  res.clearCookie(REFRESH_COOKIE, {
+    httpOnly: true,
+    secure: config.isProd,
+    sameSite: "strict",
+    path: COOKIE_PATH,
+  });
+}
+
+const publicUser = (u) => ({ id: String(u._id), email: u.email });
+const publicDevice = (d) => ({
+  id: String(d._id),
+  deviceId: d.deviceId,
+  name: d.name,
+  lastActiveAt: d.lastActiveAt,
+});
+
+exports.sendOtp = async (req, res) => {
+  const { resendInSeconds } = await authService.requestOtp(req.valid.body.email, config);
+  res.json({ sent: true, resendInSeconds });
+};
+
+exports.verifyOtp = async (req, res) => {
+  const { user, device, accessToken, refreshToken } = await authService.loginWithOtp(
+    req.valid.body,
+    config
+  );
+  setRefreshCookie(res, refreshToken);
+  res.json({ accessToken, user: publicUser(user), device: publicDevice(device) });
+};
+
+exports.refresh = async (req, res) => {
+  const raw = req.cookies?.[REFRESH_COOKIE];
+  if (!raw) return res.status(204).end();
+
+  const { user, device, accessToken, refreshToken } = await authService.refreshSession(raw, config);
+  setRefreshCookie(res, refreshToken);
+  res.json({ accessToken, user: publicUser(user), device: publicDevice(device) });
+};
+
+exports.logout = async (req, res) => {
+  await authService.logout(req.auth.deviceDocId);
+  clearRefreshCookie(res);
+  res.status(204).end();
+};
+
+exports.me = async (req, res) => {
+  const [user, device] = await Promise.all([
+    User.findById(req.auth.userId),
+    Device.findById(req.auth.deviceDocId),
+  ]);
+  if (!user || !device) throw new AppError(401, "UNAUTHORIZED", "Authentication required.");
+  res.json({ user: publicUser(user), device: publicDevice(device) });
+};

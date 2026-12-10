@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Your Device Sync Pro sign-in code</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f5f7f6; font-family:Arial, Helvetica, sans-serif; color:#1f2937;">
+
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
+    Your sign-in code expires in {{expiresMinutes}} minutes.
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f5f7f6;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px; background-color:#ffffff;">
+
+          <tr>
+            <td align="center" style="padding:40px 24px 8px 24px;">
+              <span style="font-size:22px; font-weight:bold; color:#4338ca;">Device Sync Pro</span>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:16px 24px 0 24px;">
+              <h1 style="margin:0; font-size:20px; line-height:1.3; font-weight:bold; color:#111827;">
+                Your sign-in code
+              </h1>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:24px 32px 0 32px; font-size:15px; line-height:1.6; color:#374151;">
+              <p style="margin:0 0 16px 0;">
+                We received a request to sign in to your Device Sync Pro account. Enter the code below on the sign-in screen to continue.
+              </p>
+              <p style="margin:0 0 4px 0;">The code is valid for {{expiresMinutes}} minutes.</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding:24px 32px;">
+              <div style="font-family:'Courier New', Courier, monospace; font-size:32px; font-weight:bold; letter-spacing:8px; color:#111827; padding:8px 0;">
+                {{code}}
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 32px; font-size:14px; line-height:1.7; color:#374151;">
+              <p style="margin:0 0 4px 0; font-weight:bold; color:#111827;">Request details</p>
+              <p style="margin:0;">Account: {{email}}</p>
+              <p style="margin:0;">Requested: {{requestTime}}</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 32px 0 32px; font-size:14px; line-height:1.6; color:#374151;">
+              <p style="margin:0 0 16px 0;">
+                If the code expires, go back to the sign-in screen and request a new one.
+              </p>
+              <p style="margin:0 0 16px 0;">
+                If you did not try to sign in, you can ignore this email. Do not share this code with anyone. Device Sync Pro will never ask you for it by phone or chat.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding:32px 24px 40px 24px; font-size:12px; line-height:1.7; color:#6b7280; border-top:1px solid #e5e7eb;">
+              <p style="margin:0 0 12px 0; font-weight:bold; color:#4338ca;">Device Sync Pro</p>
+              <p style="margin:0;">This email was sent to {{email}} because a sign-in was requested for this address.</p>
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

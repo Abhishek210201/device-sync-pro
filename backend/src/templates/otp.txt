@@ -1,0 +1,22 @@
+Device Sync Pro
+
+Your sign-in code
+
+We received a request to sign in to your Device Sync Pro account.
+Enter the code below on the sign-in screen to continue.
+
+    {{code}}
+
+The code is valid for {{expiresMinutes}} minutes.
+
+Request details
+  Account: {{email}}
+  Requested: {{requestTime}}
+
+If the code expires, go back to the sign-in screen and request a new one.
+
+If you did not try to sign in, you can ignore this email. Do not share this
+code with anyone. Device Sync Pro will never ask you for it by phone or chat.
+
+---
+This email was sent to {{email}} because a sign-in was requested for this address.
