@@ -43,6 +43,10 @@ const envSchema = z
     // Optional. Leave empty to use the AWS default credential chain.
     S3_ACCESS_KEY_ID: z.string().default(""),
     S3_SECRET_ACCESS_KEY: z.string().default(""),
+    // Shows a "Try demo" sign-in for the shared demo account (no email needed). Off by default.
+    DEMO_ENABLED: boolFromString,
+    // OTP requests allowed per network (IP) every 15 minutes. Shared WiFi shares one IP, so keep this moderate.
+    OTP_IP_LIMIT_PER_15MIN: z.coerce.number().int().positive().default(10),
     // IANA time zone used for the "Requested" time in sign-in emails.
     EMAIL_TIMEZONE: z.string().default("Asia/Kolkata"),
   })
@@ -103,6 +107,9 @@ function toConfig(env) {
     sharedFileTtlMs: env.SHARED_FILE_TTL_MINUTES * 60 * 1000,
     redisUrl: env.REDIS_URL,
     emailTimeZone: env.EMAIL_TIMEZONE,
+    demoEnabled: env.DEMO_ENABLED,
+    otpIpLimitPer15Min: env.OTP_IP_LIMIT_PER_15MIN,
+    demoEmail: "demo@device-sync.test",
     storageDriver: env.STORAGE_DRIVER,
     s3: Object.freeze({
       bucket: env.S3_BUCKET,

@@ -5,7 +5,25 @@ const otp = require("./otp.service");
 const tokens = require("./token.service");
 
 async function requestOtp(email, cfg) {
+  if (email === cfg.demoEmail) {
+    throw new AppError(400, "DEMO_ACCOUNT", "Use the Try demo button to sign in to the demo account.");
+  }
   return otp.issueOtp(email, cfg);
+}
+
+/** Signs in the shared demo account without a code. Only reachable when DEMO_ENABLED=true. */
+async function loginDemo(cfg) {
+  const user = await User.findOneAndUpdate(
+    { email: cfg.demoEmail },
+    { $set: { lastLoginAt: new Date() } },
+    { upsert: true, returnDocument: "after" }
+  );
+  const device = await Device.findOneAndUpdate(
+    { userId: user._id, deviceId: "demo-device" },
+    { $set: { name: "Demo device", lastActiveAt: new Date(), revokedAt: null } },
+    { upsert: true, returnDocument: "after" }
+  );
+  return buildSession(user, device, cfg);
 }
 
 async function loginWithOtp({ email, otp: code, deviceId, deviceName }, cfg) {
@@ -78,4 +96,4 @@ async function logout(deviceDocId) {
   await Device.updateOne({ _id: deviceDocId }, { $set: { revokedAt: new Date() } });
 }
 
-module.exports = { requestOtp, loginWithOtp, refreshSession, logout };
+module.exports = { requestOtp, loginWithOtp, loginDemo, refreshSession, logout };

@@ -1,6 +1,8 @@
 const File = require("../models/File");
 const storage = require("./storage");
 const sessions = require("../sessions");
+const config = require("../config");
+const User = require("../models/User");
 
 async function removeFiles(files) {
   for (const f of files) {
@@ -34,13 +36,25 @@ async function purgeOrphanSessionFiles() {
   }
 }
 
+/** Clears demo-account files older than an hour, so the shared demo account stays empty. */
+async function purgeDemoFiles() {
+  const demo = await User.findOne({ email: config.demoEmail }).lean();
+  if (!demo) return;
+  const files = await File.find({
+    ownerId: demo._id,
+    createdAt: { $lt: new Date(Date.now() - 60 * 60 * 1000) },
+  }).lean();
+  await removeFiles(files);
+}
+
 function startFileCleanup() {
   const timer = setInterval(() => {
     purgeExpiredFiles().catch((err) => console.error("Expired file cleanup failed:", err));
     purgeOrphanSessionFiles().catch((err) => console.error("Orphan file cleanup failed:", err));
+    purgeDemoFiles().catch((err) => console.error("Demo file reset failed:", err));
   }, 5 * 60 * 1000);
   timer.unref();
   return timer;
 }
 
-module.exports = { removeFiles, purgeSessionFiles, purgeExpiredFiles, purgeOrphanSessionFiles, startFileCleanup };
+module.exports = { removeFiles, purgeSessionFiles, purgeExpiredFiles, purgeOrphanSessionFiles, purgeDemoFiles, startFileCleanup };

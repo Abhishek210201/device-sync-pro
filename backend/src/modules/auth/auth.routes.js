@@ -19,6 +19,7 @@ router.post(
   controller.sendOtp
 );
 router.post("/verify-otp", verifyLimiter, validate({ body: verifyOtpSchema }), controller.verifyOtp);
+router.post("/demo", verifyLimiter, controller.demo);
 router.post("/refresh", controller.refresh);
 router.post("/logout", authenticate, controller.logout);
 router.get("/me", authenticate, controller.me);

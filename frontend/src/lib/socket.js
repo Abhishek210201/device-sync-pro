@@ -6,8 +6,9 @@ import { refreshSession, tokenStore } from "./api";
  * the 15-minute access token expires still authenticate.
  */
 export function createSocket() {
-  // Undefined means same origin (local dev through the Vite proxy).
-  const url = import.meta.env.VITE_API_URL || undefined;
+  // Undefined means same origin (local dev through the Vite proxy). WebSockets cannot go
+  // through Vercel rewrites, so production points straight at the Render backend.
+  const url = import.meta.env.VITE_SOCKET_URL || undefined;
   const socket = io(url, {
     auth: (cb) => cb({ token: tokenStore.get() }),
     transports: ["websocket", "polling"],

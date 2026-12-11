@@ -76,3 +76,10 @@ exports.me = async (req, res) => {
   if (!user || !device) throw new AppError(401, "UNAUTHORIZED", "Authentication required.");
   res.json({ user: publicUser(user), device: publicDevice(device) });
 };
+
+exports.demo = async (_req, res) => {
+  if (!config.demoEnabled) throw new AppError(404, "NOT_FOUND", "Not found.");
+  const { user, device, accessToken, refreshToken } = await authService.loginDemo(config);
+  setRefreshCookie(res, refreshToken);
+  res.json({ accessToken, user: publicUser(user), device: publicDevice(device) });
+};

@@ -72,6 +72,20 @@ export default function Login({ mode = "signin" }) {
     }
   }
 
+  async function tryDemo() {
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await api.post("/auth/demo");
+      signIn(data);
+      navigate("/app/dashboard", { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-ink-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
@@ -99,6 +113,7 @@ export default function Login({ mode = "signin" }) {
 
           <Card className="mt-8 p-6">
             {step === "email" ? (
+              <div>
               <form onSubmit={requestCode} className="space-y-5" noValidate>
                 <Field id="email" label="Email address" error={error}>
                   <div className="relative">
@@ -108,6 +123,19 @@ export default function Login({ mode = "signin" }) {
                 </Field>
                 <Button type="submit" className="w-full" loading={busy} size="lg">{copy.cta}</Button>
               </form>
+              <div className="mt-4 flex items-center gap-3 text-xs text-slate-400">
+                <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
+              </div>
+              <button
+                type="button"
+                onClick={tryDemo}
+                disabled={busy}
+                className="mt-4 w-full rounded-xl border border-slate-300 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Try the demo account
+              </button>
+              <p className="mt-2 text-center text-xs text-slate-400">Shared demo account. Files reset every hour.</p>
+              </div>
             ) : (
               <form onSubmit={verify} className="space-y-5" noValidate>
                 <div className="flex items-center justify-between text-sm">

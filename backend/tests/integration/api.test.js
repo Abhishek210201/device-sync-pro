@@ -1,4 +1,5 @@
 // Full flows against a real MongoDB. Runs only when TEST_MONGO_URI is set.
+process.env.OTP_IP_LIMIT_PER_15MIN = "1000"; // many logins share one test IP
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const { io: ioClient } = require("socket.io-client");

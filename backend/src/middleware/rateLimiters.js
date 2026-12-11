@@ -1,4 +1,5 @@
 const rateLimit = require("express-rate-limit");
+const config = require("../config");
 
 function makeLimiter({ windowMs, limit, message, keyGenerator }) {
   return rateLimit({
@@ -19,9 +20,9 @@ const apiLimiter = makeLimiter({
 
 // OTP requests are limited both per network and per email address, to stop mail spam.
 const otpByIpLimiter = makeLimiter({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  message: "Too many OTP requests from this network.",
+  windowMs: 15 * 60 * 1000,
+  limit: config.otpIpLimitPer15Min,
+  message: "Too many OTP requests from this network. Try again in a few minutes.",
 });
 
 const otpByEmailLimiter = makeLimiter({
