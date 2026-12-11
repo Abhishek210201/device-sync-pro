@@ -29,6 +29,26 @@ function toApiError(error) {
 let accessToken = null;
 const subscribers = new Set();
 
+// The refresh token is kept in localStorage as a fallback for browsers that block cookies
+// between sites. The server rotates it on every refresh and detects reuse.
+export const refreshStore = {
+  get: () => {
+    try {
+      return localStorage.getItem("dsp.refresh") || undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  set: (token) => {
+    try {
+      if (token) localStorage.setItem("dsp.refresh", token);
+      else localStorage.removeItem("dsp.refresh");
+    } catch {
+      // Storage unavailable (private mode): the cookie path still works where allowed.
+    }
+  },
+};
+
 export const tokenStore = {
   get: () => accessToken,
   set(token) {
@@ -65,8 +85,9 @@ export function refreshSession() {
     inflightRefresh = (async () => {
       for (let attempt = 0; ; attempt += 1) {
         try {
-          const { data } = await api.post("/auth/refresh");
+          const { data } = await api.post("/auth/refresh", { refreshToken: refreshStore.get() });
           tokenStore.set(data.accessToken);
+          refreshStore.set(data.refreshToken);
           return data;
         } catch (err) {
           const apiErr = toApiError(err);
@@ -75,6 +96,7 @@ export function refreshSession() {
             continue;
           }
           tokenStore.set(null);
+          refreshStore.set(null);
           throw apiErr;
         }
       }

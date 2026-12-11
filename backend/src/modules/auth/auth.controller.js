@@ -50,16 +50,17 @@ exports.verifyOtp = async (req, res) => {
     config
   );
   setRefreshCookie(res, refreshToken);
-  res.json({ accessToken, user: publicUser(user), device: publicDevice(device) });
+  res.json({ accessToken, refreshToken, user: publicUser(user), device: publicDevice(device) });
 };
 
 exports.refresh = async (req, res) => {
-  const raw = req.cookies?.[REFRESH_COOKIE];
-  if (!raw) throw new AppError(401, "REFRESH_MISSING", "Please sign in.");
+  // Browsers that block the cookie send the token in the body instead.
+  const raw = req.cookies?.[REFRESH_COOKIE] || req.body?.refreshToken;
+  if (!raw || typeof raw !== "string") throw new AppError(401, "REFRESH_MISSING", "Please sign in.");
 
   const { user, device, accessToken, refreshToken } = await authService.refreshSession(raw, config);
   setRefreshCookie(res, refreshToken);
-  res.json({ accessToken, user: publicUser(user), device: publicDevice(device) });
+  res.json({ accessToken, refreshToken, user: publicUser(user), device: publicDevice(device) });
 };
 
 exports.logout = async (req, res) => {
@@ -81,5 +82,5 @@ exports.demo = async (_req, res) => {
   if (!config.demoEnabled) throw new AppError(404, "NOT_FOUND", "Not found.");
   const { user, device, accessToken, refreshToken } = await authService.loginDemo(config);
   setRefreshCookie(res, refreshToken);
-  res.json({ accessToken, user: publicUser(user), device: publicDevice(device) });
+  res.json({ accessToken, refreshToken, user: publicUser(user), device: publicDevice(device) });
 };

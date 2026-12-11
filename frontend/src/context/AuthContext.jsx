@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, refreshSession, tokenStore } from "../lib/api";
+import { api, refreshSession, refreshStore, tokenStore } from "../lib/api";
 
 const AuthContext = createContext(null);
 const ANON = { status: "anon", user: null, device: null };
@@ -28,6 +28,7 @@ export function AuthProvider({ children }) {
 
   const signIn = useCallback((data) => {
     tokenStore.set(data.accessToken);
+    refreshStore.set(data.refreshToken);
     setSession({ status: "ready", user: data.user, device: data.device });
   }, []);
 
@@ -38,6 +39,7 @@ export function AuthProvider({ children }) {
       // Even if the request fails, clear local state so the user is signed out here.
     }
     tokenStore.set(null);
+    refreshStore.set(null);
     setSession(ANON);
   }, []);
 
